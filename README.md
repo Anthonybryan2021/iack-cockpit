@@ -47,6 +47,12 @@ Then open:
 http://localhost:8080
 ```
 
+## Data provenance
+The data files bundled in `assets/data/` are hand-written examples (`meta.dataKind: "sample"`) and the cockpit says so on screen.
+Values that a file does not provide are shown as "Not measured". See the data contract in `docs/architecture.md`.
+
+Tests: `node --test tests/adapter.test.mjs`
+
 ## Documentation
 - Architecture: `docs/architecture.md`
 

@@ -22,6 +22,18 @@ GitHub Pages publishes the application as a static site.
 - Integrity
 - Reports
 
+## Data Contract (schemaVersion 1)
+The cockpit reads data through `assets/js/adapter.js`, which accepts the flat legacy files and the nested
+framework export (`overview`, `validationLab`, `integrity`, `reports`, `notMeasured`).
+
+- A value that is missing or not a valid number/string is `null`, and the UI shows it as "Not measured". It is never replaced by `0` or a default text.
+- `meta.dataKind` declares provenance: `sample` (hand-written examples, the UI shows a banner), `assessment` (computed from an assessment input) or absent (the UI warns that the source is not declared).
+- `notMeasured` lists the fields an exporter does not measure (for example `integrity.driftEvents`).
+- Validation history is sorted by timestamp in the UI, so the order of entries in the file does not decide which run is the latest.
+- All values are HTML-escaped before rendering.
+
+Run the adapter tests with `node --test tests/adapter.test.mjs`.
+
 ## Planned Evolution
 - GitHub Actions validation pipeline
 - Real-time metric export automation

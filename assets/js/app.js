@@ -1,33 +1,5 @@
-﻿
-function normalizeMetrics(metrics) {
-  if (!metrics || typeof metrics !== 'object') return metrics;
-  return {
-    ...metrics,
-    score: metrics.score ?? metrics.overallScore ?? null,
-    overallScore: metrics.overallScore ?? metrics.score ?? null,
-    validationStatus: metrics.validationStatus ?? metrics.status ?? "Unknown",
-    status: metrics.status ?? metrics.validationStatus ?? "Unknown",
-    testsPassed: metrics.testsPassed ?? metrics.passedTests ?? 0,
-    testsFailed: metrics.testsFailed ?? metrics.failedTests ?? 0,
-    openFindings: metrics.openFindings ?? metrics.findingsOpen ?? 0,
-    confidence: metrics.confidence ?? 0,
-    timestamp: metrics.timestamp ?? null
-  };
-}
-
-function normalizeHistoryEntry(item) {
-  if (!item || typeof item !== 'object') return item;
-  return {
-    ...item,
-    score: item.score ?? item.overallScore ?? null,
-    overallScore: item.overallScore ?? item.score ?? null,
-    validationStatus: item.validationStatus ?? item.status ?? "Unknown",
-    status: item.status ?? item.validationStatus ?? "Unknown",
-    confidence: item.confidence ?? 0,
-    timestamp: item.timestamp ?? null,
-    runId: item.runId ?? item.assessmentId ?? "unknown-run"
-  };
-}
+const A = window.IackAdapter;
+const { show } = A;
 
 const state = {
   current: null,
@@ -42,6 +14,8 @@ const els = {
   topbarTitle: document.getElementById("topbar-title"),
   topbarSubtitle: document.getElementById("topbar-subtitle"),
   themeToggle: document.getElementById("theme-toggle"),
+  banner: document.getElementById("data-banner"),
+  sourceChip: document.getElementById("source-chip"),
   navButtons: () => document.querySelectorAll(".nav-button"),
   screens: () => document.querySelectorAll(".screen"),
   overview: document.getElementById("overview-content"),
@@ -49,6 +23,17 @@ const els = {
   integrity: document.getElementById("integrity-content"),
   reports: document.getElementById("reports-content")
 };
+
+/** Escape every value that comes from a data file before it goes into innerHTML. */
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+}
+
+function showEsc(value, suffix = "") {
+  return esc(show(value, suffix));
+}
 
 async function loadJson(path) {
   const response = await fetch(path);
@@ -58,58 +43,51 @@ async function loadJson(path) {
 
 async function loadData() {
   const [current, history, changelog] = await Promise.all([
-    loadJson("./assets/data/current-metrics.json?v=5"),
-    loadJson("./assets/data/validation-history.json?v=5"),
-    loadJson("./assets/data/formula-changelog.json?v=5")
+    loadJson("./assets/data/current-metrics.json?v=6"),
+    loadJson("./assets/data/validation-history.json?v=6"),
+    loadJson("./assets/data/formula-changelog.json?v=6")
   ]);
 
-  const normalizedCurrent = normalizeMetrics(current);
-  const normalizedHistory = (Array.isArray(history) ? history : [history]).map(normalizeHistoryEntry);
-  const latestHistory = normalizedHistory.length ? normalizedHistory[normalizedHistory.length - 1] : null;
-
-  state.current = {
-    overview: {
-      ...normalizedCurrent,
-      overallScore: normalizedCurrent?.overallScore ?? normalizedCurrent?.score ?? 0,
-      scoreDelta: normalizedCurrent?.scoreDelta ?? 0,
-      pillars: normalizedCurrent?.pillars ?? {},
-      changeSummary: normalizedCurrent?.changeSummary ?? [],
-      timestamp: normalizedCurrent?.timestamp ?? normalizedCurrent?.lastRun ?? null
-    },
-    validationLab: {
-      activeDataset: "Validation history",
-      runId: latestHistory?.runId ?? "unknown-run",
-      assessmentId: latestHistory?.assessmentId ?? latestHistory?.runId ?? "unknown-run",
-      scenario: current?.scenario ?? "Latest synced validation run",
-      testsPassed: latestHistory?.testsPassed ?? normalizedCurrent?.testsPassed ?? 0,
-      testsFailed: latestHistory?.testsFailed ?? normalizedCurrent?.testsFailed ?? 0,
-      duration: latestHistory?.duration ?? current?.duration ?? "2m 14s",
-      logLines: current?.logLines ?? ["Validation data loaded successfully.","Validation history synchronized.","Fallback data applied where needed."]
-    },
-    integrity: {
-      score: current?.integrity?.score ?? normalizedCurrent?.pillars?.integrity ?? 0,
-      driftEvents: current?.integrity?.driftEvents ?? 0,
-      verifiedArtifacts: current?.integrity?.verifiedArtifacts ?? 0,
-      exceptions: current?.integrity?.exceptions ?? 0,
-      summary: current?.integrity?.summary ?? "Integrity data is not yet fully mapped for this dataset. Review drift, exceptions, and flagged artifacts before release.",
-      issues: current?.integrity?.issues ?? []
-    },
-    reports: {
-      executiveSummary: current?.reports?.executiveSummary ?? "Executive summary not yet mapped for this dataset.",
-      technicalSummary: current?.reports?.technicalSummary ?? "Technical summary not yet mapped for this dataset.",
-      researchSummary: current?.reports?.researchSummary ?? "Research summary not yet mapped for this dataset.",
-      exports: current?.reports?.exports ?? ["Markdown summary"]
-    }
-  };
-
-  state.history = normalizedHistory;
-  state.changelog = Array.isArray(changelog) ? changelog : [changelog];
+  state.current = A.adaptCurrent(current);
+  state.history = A.adaptHistory(history);
+  state.changelog = A.adaptChangelog(changelog);
 }
 
-function badgeClass(status) {
-  if (status === "good" || status === "Passed") return "good";
-  if (status === "warning") return "warning";
+const STATUS_LABELS = {
+  good: "On target",
+  watch: "Watch",
+  action: "Action needed",
+  "not-measured": "Not measured"
+};
+
+function pillarBadgeClass(status) {
+  return { good: "good", watch: "warning", action: "danger" }[status] ?? "muted";
+}
+
+function validationBadgeClass(status) {
+  if (status === "Passed") return "good";
+  if (status === "Review") return "warning";
+  if (status === null) return "muted";
   return "danger";
+}
+
+function renderBanner() {
+  const kind = state.current.meta.dataKind;
+  const source = { sample: "Sample data", assessment: "Assessment data" }[kind] ?? "Source not declared";
+  if (els.sourceChip) els.sourceChip.textContent = `Source: ${source}`;
+
+  if (!els.banner) return;
+  if (kind === "sample") {
+    els.banner.textContent =
+      "Sample data: the values below are hand-written examples, not measurements of a real system.";
+    els.banner.hidden = false;
+  } else if (!kind) {
+    els.banner.textContent =
+      "This data file does not declare where it comes from (meta.dataKind). Treat the values as unverified.";
+    els.banner.hidden = false;
+  } else {
+    els.banner.hidden = true;
+  }
 }
 
 function setTheme(theme) {
@@ -144,42 +122,48 @@ function setActiveScreen(screenId) {
 
   const titles = {
     overview: ["Overview", "Current IACK posture, changes, and next actions."],
-    validation: ["Validation Lab", "Run validation scenarios and inspect execution results."],
-    integrity: ["Integrity", "Review drift, exceptions, and artifact-level integrity status."],
-    reports: ["Reports", "Generate executive, technical, and research-facing summaries."]
+    validation: ["Validation Lab", "Latest validation run and recorded history."],
+    integrity: ["Integrity", "Integrity score, drift, exceptions, and flagged artifacts."],
+    reports: ["Reports", "Executive, technical, and research-facing summaries."]
   };
 
   els.topbarTitle.textContent = titles[screenId][0];
   els.topbarSubtitle.textContent = titles[screenId][1];
 }
 
+function listItems(items, emptyText) {
+  if (!items.length) return `<li class="list-item muted">${esc(emptyText)}</li>`;
+  return items.map((item) => `<li class="list-item">${esc(item)}</li>`).join("");
+}
+
 function renderOverview() {
   const data = state.current.overview;
+  const failedChecks = data.findings;
 
   els.overview.innerHTML = `
     <div class="card-grid">
       <article class="card">
         <div class="eyebrow">Overall IACK Score</div>
-        <div class="value kpi-score">${(data?.overallScore ?? 0)}</div>
+        <div class="value kpi-score">${showEsc(data.score)}</div>
         <div class="support">Framework posture score</div>
-        <div class="delta">${data?.scoreDelta ?? 0}</div>
+        <div class="delta">${esc(data.scoreDelta ?? "No previous run to compare")}</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Validation Status</div>
-        <div class="value">${data?.validationStatus ?? "Passed"}</div>
-        <div class="support">Latest live outcome</div>
+        <div class="value">${showEsc(data.status)}</div>
+        <div class="support">Outcome recorded in the data file</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Confidence</div>
-        <div class="value">${data?.confidence ?? 0}</div>
-        <div class="support">Current scoring confidence</div>
+        <div class="value">${showEsc(data.confidence)}</div>
+        <div class="support">Scoring confidence</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Open Findings</div>
-        <div class="value">${data?.openFindings ?? 0}</div>
+        <div class="value">${showEsc(data.openFindings)}</div>
         <div class="support">Items needing follow-up</div>
       </article>
     </div>
@@ -191,83 +175,105 @@ function renderOverview() {
           <p>Current status across the IACK model.</p>
         </div>
         <div class="pillar-list">
-          ${Object.entries(data?.pillars ?? {}).map(([name, score]) => `
+          ${data.pillars.length ? data.pillars.map((p) => `
             <div class="pillar-item">
               <div>
-                <strong>${name}</strong>
-                <span class="badge ${badgeClass("Active")}">Active</span>
+                <strong>${esc(p.name)}</strong>
+                <span class="badge ${pillarBadgeClass(p.status)}">${esc(STATUS_LABELS[p.status])}</span>
               </div>
               <div style="min-width: 160px;">
-                <div>${score}/100</div>
-                <div class="progress"><span style="width:${score}%"></span></div>
+                <div>${p.score === null ? "Not measured" : `${esc(p.score)}/100`}</div>
+                <div class="progress"><span style="width:${p.score === null ? 0 : Math.max(0, Math.min(100, p.score))}%"></span></div>
               </div>
             </div>
-          `).join("")}
+          `).join("") : `<p class="muted">No pillar scores in the data file.</p>`}
         </div>
       </article>
 
       <article class="card">
         <div class="section-heading">
           <h3>What Changed</h3>
-          <p>Most recent movements in the framework state.</p>
+          <p>Changes recorded with this run.</p>
         </div>
         <ul class="list">
-          ${(data?.changeSummary ?? []).map(item => `<li class="list-item">${item}</li>`).join("")}
+          ${listItems(data.changes, "No changes recorded.")}
         </ul>
         <div class="action-row">
-          <span class="badge ${badgeClass(data?.validationStatus)}">${data?.validationStatus ?? "Passed"}</span>
-          <small class="muted">Last run: ${data?.timestamp ?? "N/A"}</small>
+          <span class="badge ${validationBadgeClass(data.status)}">${showEsc(data.status)}</span>
+          <small class="muted">Last run: ${esc(data.lastRun ?? "unknown")}</small>
         </div>
       </article>
     </div>
 
-    <div class="card">
-      <div class="section-heading">
-        <h3>Recommended Next Action</h3>
-        <p>Use the cockpit to move from observation into action.</p>
-      </div>
-      <p>Review the 5 open findings and address the integrity score drop.</p>
+    <div class="card-grid two">
+      <article class="card">
+        <div class="section-heading">
+          <h3>Recommended Next Action</h3>
+          <p>Taken from the data file.</p>
+        </div>
+        <p>${esc(data.nextAction ?? "The data file does not include a recommended action.")}</p>
+      </article>
+
+      <article class="card">
+        <div class="section-heading">
+          <h3>Failed Checks</h3>
+          <p>Metrics below their threshold in this run.</p>
+        </div>
+        <ul class="list">
+          ${listItems(failedChecks, "No failed checks listed in the data file.")}
+        </ul>
+      </article>
     </div>
   `;
 }
 
 function renderValidation() {
   const data = state.current.validationLab;
-  const historyRows = state.history.slice().reverse().map(item => `
+  const total = data.testsPassed === null || data.testsFailed === null
+    ? null
+    : data.testsPassed + data.testsFailed;
+  const passFail = total === null ? null : `${data.testsPassed}/${total}`;
+  const unit = data.unit ? ` ${data.unit}` : "";
+
+  const historyRows = state.history.slice().reverse().map((item) => {
+    const itemTotal = item.testsPassed === null || item.testsFailed === null
+      ? null
+      : item.testsPassed + item.testsFailed;
+    return `
     <tr>
-      <td>${item.timestamp}</td>
-      <td>${item.runId}</td>
-      <td>${item.score}</td>
-      <td>${item.validationStatus}</td>
-      <td>${item.testsPassed}/${item.testsPassed + item.testsFailed}</td>
-      <td>${item.duration}</td>
-    </tr>
-  `).join("");
+      <td>${esc(item.timestamp ?? "unknown")}</td>
+      <td>${esc(item.runId)}</td>
+      <td>${showEsc(item.score)}</td>
+      <td>${showEsc(item.status)}</td>
+      <td>${itemTotal === null ? "Not measured" : `${esc(item.testsPassed)}/${esc(itemTotal)}`}</td>
+      <td>${showEsc(item.duration)}</td>
+    </tr>`;
+  }).join("");
 
   els.validation.innerHTML = `
     <div class="card-grid">
       <article class="card">
         <div class="eyebrow">Dataset</div>
-        <div class="value value-sm">${data?.activeDataset ?? "validation-history.json"}</div>
-        <div class="support">Active validation source</div>
+        <div class="value value-sm">${showEsc(data.activeDataset)}</div>
+        <div class="support">Assessment this run was computed from</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Run ID</div>
-        <div class="value value-sm">${data?.runId ?? data?.assessmentId ?? "unknown-run"}</div>
+        <div class="value value-sm">${showEsc(data.runId)}</div>
         <div class="support">Tracked execution identifier</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Duration</div>
-        <div class="value">${data?.duration ?? "N/A"}</div>
+        <div class="value">${showEsc(data.duration)}</div>
         <div class="support">Most recent run time</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Pass / Fail</div>
-        <div class="value">${data?.testsPassed ?? 0}/${(data?.testsPassed ?? 0) + (data?.testsFailed ?? 0)}</div>
-        <div class="support">Checks completed this cycle</div>
+        <div class="value">${showEsc(passFail)}</div>
+        <div class="support">Checks passed${esc(unit)}</div>
       </article>
     </div>
 
@@ -275,29 +281,29 @@ function renderValidation() {
       <article class="card">
         <div class="section-heading">
           <h3>Validation Summary</h3>
-          <p>Scenario, execution context, and current run status.</p>
+          <p>Scenario and result of the current run.</p>
         </div>
         <div class="stack">
-          <div class="summary-row"><span class="summary-label">Scenario</span><strong>${data?.scenario ?? "Latest synced validation run"}</strong></div>
-          <div class="summary-row"><span class="summary-label">Status</span><span class="badge good">Passed</span></div>
-          <div class="summary-row"><span class="summary-label">Tests Passed</span><strong>${data?.testsPassed ?? 0}</strong></div>
-          <div class="summary-row"><span class="summary-label">Tests Failed</span><strong>${data?.testsFailed ?? 0}</strong></div>
+          <div class="summary-row"><span class="summary-label">Scenario</span><strong>${showEsc(data.scenario)}</strong></div>
+          <div class="summary-row"><span class="summary-label">Status</span><span class="badge ${validationBadgeClass(state.current.overview.status)}">${showEsc(state.current.overview.status)}</span></div>
+          <div class="summary-row"><span class="summary-label">Tests Passed</span><strong>${showEsc(data.testsPassed)}</strong></div>
+          <div class="summary-row"><span class="summary-label">Tests Failed</span><strong>${showEsc(data.testsFailed)}</strong></div>
         </div>
       </article>
 
       <article class="card">
         <div class="section-heading">
           <h3>Execution Log</h3>
-          <p>Current validation run output.</p>
+          <p>Output recorded for this run.</p>
         </div>
-        <div class="console">${(data?.logLines ?? ["No execution log available for this dataset."]).join("\n")}</div>
+        <div class="console">${data.logLines.length ? data.logLines.map(esc).join("\n") : "No execution log recorded for this run."}</div>
       </article>
     </div>
 
     <article class="card">
       <div class="section-heading">
         <h3>Validation History</h3>
-        <p>Recent runs captured from the synced metrics workflow.</p>
+        <p>Recorded runs, newest first.</p>
       </div>
       <div class="table-wrap">
         <table>
@@ -312,7 +318,7 @@ function renderValidation() {
             </tr>
           </thead>
           <tbody>
-            ${historyRows}
+            ${historyRows || `<tr><td colspan="6" class="muted">No runs recorded.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -320,32 +326,45 @@ function renderValidation() {
   `;
 }
 
+function issueRow(issue) {
+  if (issue.text && !issue.artifact) {
+    return `<tr><td colspan="3">${esc(issue.text)}</td></tr>`;
+  }
+  return `
+    <tr>
+      <td>${esc(issue.artifact ?? "unknown")}</td>
+      <td>${esc(issue.severity ?? "unknown")}</td>
+      <td>${esc(issue.status ?? "unknown")}</td>
+    </tr>`;
+}
+
 function renderIntegrity() {
   const data = state.current.integrity;
+  const unmeasured = state.current.notMeasured.filter((name) => name.startsWith("integrity."));
 
   els.integrity.innerHTML = `
     <div class="card-grid">
       <article class="card">
         <div class="eyebrow">Integrity Score</div>
-        <div class="value kpi-score">${data?.score ?? state.current?.overview?.pillars?.integrity ?? 0}</div>
+        <div class="value kpi-score">${showEsc(data.score)}</div>
         <div class="support">Current pillar rating</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Drift Events</div>
-        <div class="value">${data?.driftEvents ?? 0}</div>
+        <div class="value">${showEsc(data.driftEvents)}</div>
         <div class="support">Recent detected changes</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Verified Artifacts</div>
-        <div class="value">${data?.verifiedArtifacts ?? 0}</div>
-        <div class="support">Validated items in latest cycle</div>
+        <div class="value">${showEsc(data.verifiedArtifacts)}</div>
+        <div class="support">Artifacts verified in the latest cycle</div>
       </article>
 
       <article class="card">
         <div class="eyebrow">Exceptions</div>
-        <div class="value">${data?.exceptions ?? 0}</div>
+        <div class="value">${showEsc(data.exceptions)}</div>
         <div class="support">Items requiring review</div>
       </article>
     </div>
@@ -354,20 +373,18 @@ function renderIntegrity() {
       <article class="card">
         <div class="section-heading">
           <h3>Integrity Summary</h3>
-          <p>Interpretation of the current integrity posture.</p>
+          <p>Interpretation recorded with the data.</p>
         </div>
-        <p>${data?.summary ?? "Integrity data is not yet fully mapped for this dataset. Review drift, exceptions, and flagged artifacts before release."}</p>
+        <p>${esc(data.summary ?? "The data file does not include an integrity summary.")}</p>
       </article>
 
       <article class="card">
         <div class="section-heading">
-          <h3>Review Priorities</h3>
-          <p>Immediate actions to stabilize the integrity pillar.</p>
+          <h3>Not Measured</h3>
+          <p>Values the export declares it does not measure.</p>
         </div>
         <ul class="list">
-          <li class="list-item">Re-run artifacts with threshold variance above baseline.</li>
-          <li class="list-item">Document exceptions before the next release tag.</li>
-          <li class="list-item">Align drift findings with validation evidence.</li>
+          ${listItems(unmeasured, "The data file does not list unmeasured integrity values.")}
         </ul>
       </article>
     </div>
@@ -375,7 +392,7 @@ function renderIntegrity() {
     <article class="card">
       <div class="section-heading">
         <h3>Artifact Review Queue</h3>
-        <p>Flagged items from the latest integrity analysis.</p>
+        <p>Items flagged by the integrity analysis.</p>
       </div>
       <div class="table-wrap">
         <table>
@@ -387,13 +404,7 @@ function renderIntegrity() {
             </tr>
           </thead>
           <tbody>
-            ${((data?.issues ?? []).length ? (data?.issues ?? []) : [{ artifact: "No flagged artifacts available", severity: "Info", status: "Clear" }]).map(issue => `
-              <tr>
-                <td>${issue.artifact}</td>
-                <td>${issue.severity}</td>
-                <td>${issue.status}</td>
-              </tr>
-            `).join("")}
+            ${data.issues.length ? data.issues.map(issueRow).join("") : `<tr><td colspan="3" class="muted">No flagged items in the data file.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -414,60 +425,64 @@ function downloadText(filename, text, type = "text/plain") {
 }
 
 function buildMarkdownReport() {
-  const { overview, validationLab, integrity, reports } = state.current;
-  const changelogSection = state.changelog.map(item =>
-    `- ${item.timestamp} | ${item.metric} | ${item.change}`
-  ).join("\n");
+  const { meta, overview, validationLab, integrity, reports } = state.current;
+  const changelogSection = state.changelog.length
+    ? state.changelog.map((item) => `- ${item.timestamp ?? "unknown"} | ${item.label} | ${item.change}`).join("\n")
+    : "- No formula changes recorded.";
+  const note = meta.dataKind === "sample"
+    ? "> Sample data: hand-written example values, not measurements of a real system.\n\n"
+    : "";
 
   return `# IACK Cockpit Report
 
-## Overview
-- Overall IACK Score: ${(overview?.overallScore ?? overview?.score ?? 0)}
-- Validation Status: ${overview?.validationStatus ?? "Unknown"}
-- Confidence: ${overview?.confidence ?? "N/A"}
-- Open Findings: ${overview?.openFindings}
-- Last Run: ${overview?.lastRun}
+${note}## Overview
+- Overall IACK Score: ${show(overview.score)}
+- Validation Status: ${show(overview.status)}
+- Confidence: ${show(overview.confidence)}
+- Open Findings: ${show(overview.openFindings)}
+- Last Run: ${show(overview.lastRun)}
 
 ## Validation Lab
-- Dataset: ${validationLab.activeDataset}
-- Scenario: ${validationLab.scenario}
-- Run ID: ${validationLab.runId}
-- Tests Passed: ${validationLab.testsPassed}
-- Tests Failed: ${validationLab.testsFailed}
-- Duration: ${validationLab.duration}
+- Dataset: ${show(validationLab.activeDataset)}
+- Scenario: ${show(validationLab.scenario)}
+- Run ID: ${show(validationLab.runId)}
+- Tests Passed: ${show(validationLab.testsPassed)}
+- Tests Failed: ${show(validationLab.testsFailed)}
+- Duration: ${show(validationLab.duration)}
 
 ## Integrity
-- Score: ${integrity.score}
-- Drift Events: ${integrity.driftEvents}
-- Verified Artifacts: ${integrity.verifiedArtifacts}
-- Exceptions: ${integrity.exceptions}
+- Score: ${show(integrity.score)}
+- Drift Events: ${show(integrity.driftEvents)}
+- Verified Artifacts: ${show(integrity.verifiedArtifacts)}
+- Exceptions: ${show(integrity.exceptions)}
 
 ### Integrity Summary
-${integrity.summary}
+${integrity.summary ?? "Not provided."}
 
 ## Formula Changelog
 ${changelogSection}
 
 ## Reports
 ### Executive Summary
-${reports.executiveSummary}
+${reports.executiveSummary ?? "Not provided."}
 
 ### Technical Summary
-${reports.technicalSummary ?? "Technical summary is not yet mapped for this dataset. Review validation status, integrity score, and export outputs for engineering context."}
+${reports.technicalSummary ?? "Not provided."}
 
 ### Research Summary
-${reports.researchSummary ?? "Research summary is not yet mapped for this dataset. Use the current validation and integrity signals as the basis for documentation and reproducibility notes."}
+${reports.researchSummary ?? "Not provided."}
 `;
 }
 
-async function copyFindings() {
-  const markdown = buildMarkdownReport();
+async function copyFindings(button) {
+  const original = button.textContent;
   try {
-    await navigator.clipboard.writeText(markdown);
-    alert("Findings copied to clipboard.");
+    await navigator.clipboard.writeText(buildMarkdownReport());
+    button.textContent = "Copied";
   } catch {
-    alert("Clipboard copy failed. Use Export Summary instead.");
+    button.textContent = "Copy failed - use Export Summary";
   }
+  setTimeout(() => { button.textContent = original; }, 2500);
 }
 
 function renderReports() {
@@ -479,7 +494,7 @@ function renderReports() {
         <h3>Executive Summary</h3>
         <p>High-level framing for leadership and external stakeholders.</p>
       </div>
-      <div class="report-block">${data?.executiveSummary ?? "Executive summary not yet mapped for this dataset."}</div>
+      <div class="report-block">${esc(data.executiveSummary ?? "Not provided in the data file.")}</div>
     </article>
 
     <div class="card-grid two">
@@ -488,7 +503,7 @@ function renderReports() {
           <h3>Technical Summary</h3>
           <p>Operational notes for engineering and validation work.</p>
         </div>
-        <div class="report-block">${data?.technicalSummary ?? "Technical summary not yet mapped for this dataset."}</div>
+        <div class="report-block">${esc(data.technicalSummary ?? "Not provided in the data file.")}</div>
       </article>
 
       <article class="card">
@@ -496,7 +511,7 @@ function renderReports() {
           <h3>Research Summary</h3>
           <p>Support for reproducibility and future academic framing.</p>
         </div>
-        <div class="report-block">${data?.researchSummary ?? "Research summary not yet mapped for this dataset."}</div>
+        <div class="report-block">${esc(data.researchSummary ?? "Not provided in the data file.")}</div>
       </article>
     </div>
 
@@ -504,20 +519,22 @@ function renderReports() {
       <article class="card">
         <div class="section-heading">
           <h3>Formula Changelog</h3>
-          <p>Tracked metric updates now exposed in the cockpit.</p>
+          <p>Tracked metric updates.</p>
         </div>
         <ul class="list">
-          ${state.changelog.map(item => `<li class="list-item"><strong>${item.metric}</strong>: ${item.change}</li>`).join("")}
+          ${state.changelog.length
+            ? state.changelog.map((item) => `<li class="list-item"><strong>${esc(item.label)}</strong>: ${esc(item.change)}</li>`).join("")
+            : `<li class="list-item muted">No formula changes recorded.</li>`}
         </ul>
       </article>
 
       <article class="card">
         <div class="section-heading">
           <h3>Export Targets</h3>
-          <p>Structured outputs for the next documentation pass.</p>
+          <p>Structured outputs listed in the data file.</p>
         </div>
         <ul class="list">
-          ${(data?.exports ?? []).map(item => `<li class="list-item">${item}</li>`).join("")}
+          ${listItems(data.exports, "No export targets listed.")}
         </ul>
       </article>
     </div>
@@ -534,19 +551,11 @@ function renderReports() {
     </article>
   `;
 
-  const exportButton = document.getElementById("export-summary");
+  document.getElementById("export-summary").addEventListener("click", () => {
+    downloadText("iack-cockpit-report.md", buildMarkdownReport(), "text/markdown");
+  });
   const copyButton = document.getElementById("copy-findings");
-
-  if (exportButton) {
-    exportButton.addEventListener("click", () => {
-      const markdown = buildMarkdownReport();
-      downloadText("iack-cockpit-report.md", markdown, "text/markdown");
-    });
-  }
-
-  if (copyButton) {
-    copyButton.addEventListener("click", copyFindings);
-  }
+  copyButton.addEventListener("click", () => copyFindings(copyButton));
 }
 
 function bindNavigation() {
@@ -562,6 +571,7 @@ async function init() {
     bindThemeToggle();
     await loadData();
     bindNavigation();
+    renderBanner();
     renderOverview();
     renderValidation();
     renderIntegrity();
@@ -571,31 +581,11 @@ async function init() {
     document.body.innerHTML = `
       <main style="padding: 40px; color: white; font-family: Segoe UI, sans-serif;">
         <h1>IACK Cockpit</h1>
-        <p>Failed to load local dashboard data.</p>
-        <pre>${error.message}</pre>
+        <p>Failed to load dashboard data.</p>
+        <pre>${esc(error.message)}</pre>
       </main>
     `;
   }
 }
 
 init();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
