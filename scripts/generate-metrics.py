@@ -18,6 +18,7 @@ summary_path = Path(args.summary)
 
 if not input_path.exists():
     sample = {
+        "dataKind": "sample",
         "assessmentId": "iack-local-001",
         "integrity": 78,
         "authenticity": 84,
@@ -36,23 +37,33 @@ if not input_path.exists():
 
 data = json.loads(input_path.read_text(encoding="utf-8"))
 
-integrity = clamp(int(data.get("integrity", 0)))
-authenticity = clamp(int(data.get("authenticity", 0)))
-confidentiality = clamp(int(data.get("confidentiality", 0)))
-overall = round((integrity + authenticity + confidentiality) / 3)
+PILLAR_KEYS = ("integrity", "authenticity", "confidentiality")
+
+
+def read_pillar(value):
+    """A pillar that is missing or not a number is not measured (None), never 0."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return clamp(int(value))
+
+
+pillars = {key: read_pillar(data.get(key)) for key in PILLAR_KEYS}
+measured = [score for score in pillars.values() if score is not None]
+overall = round(sum(measured) / len(measured)) if measured else None
 
 current = {
+    "meta": {
+        "schemaVersion": 1,
+        # "sample" must be set explicitly in the input for hand-written example data.
+        "dataKind": data.get("dataKind"),
+    },
     "assessmentId": data.get("assessmentId", "unknown"),
     "timestamp": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     "overallScore": overall,
-    "validationStatus": data.get("validationStatus", "Unknown"),
-    "confidence": data.get("confidence", 0.0),
-    "openFindings": data.get("openFindings", 0),
-    "pillars": {
-        "integrity": integrity,
-        "authenticity": authenticity,
-        "confidentiality": confidentiality
-    },
+    "validationStatus": data.get("validationStatus"),
+    "confidence": data.get("confidence"),
+    "openFindings": data.get("openFindings"),
+    "pillars": pillars,
     "changeSummary": data.get("changeSummary", [])
 }
 
