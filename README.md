@@ -63,5 +63,5 @@ Tests: `node --test tests/adapter.test.mjs`
 - Expand documentation and CI integration
 
 ## Status
-Current milestone: `v0.2.1-prep`
+Current milestone: aligned with IACK framework `v0.3.2`
 
