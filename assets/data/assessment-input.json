@@ -1,15 +1,114 @@
 {
   "dataKind": "sample",
-  "assessmentId": "iack-local-001",
-  "integrity": 78,
-  "authenticity": 84,
-  "confidentiality": 81,
-  "validationStatus": "Passed",
-  "confidence": 0.91,
-  "openFindings": 5,
-  "changeSummary": [
-    "Integrity score dropped 3 points after artifact drift detection.",
-    "Validation coverage improved after metric test alignment.",
-    "Report export template updated for research review."
+  "assessment_id": "sample-001",
+  "system_name": "Example organization (fictional)",
+  "assessment_date": "2026-12-08",
+  "metrics": [
+    {
+      "metric_id": "I-1",
+      "metric_name": "File integrity monitoring",
+      "domain": "integrity",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.8,
+      "evidence": [
+        "sample-fim-coverage-report",
+        "sample-fim-alert-review",
+        "sample-fim-policy"
+      ]
+    },
+    {
+      "metric_id": "I-2",
+      "metric_name": "Configuration change control",
+      "domain": "integrity",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.6,
+      "evidence": [
+        "sample-change-log",
+        "sample-drift-scan"
+      ]
+    },
+    {
+      "metric_id": "A-1",
+      "metric_name": "Multi-factor authentication",
+      "domain": "authenticity",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.9,
+      "evidence": [
+        "sample-idp-mfa-report",
+        "sample-conditional-access-policy",
+        "sample-admin-account-list"
+      ]
+    },
+    {
+      "metric_id": "A-2",
+      "metric_name": "Service-to-service authentication",
+      "domain": "authenticity",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.85,
+      "evidence": [
+        "sample-mtls-config",
+        "sample-service-credential-inventory"
+      ]
+    },
+    {
+      "metric_id": "C-1",
+      "metric_name": "Encryption at rest",
+      "domain": "confidentiality",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.9,
+      "evidence": [
+        "sample-encryption-settings",
+        "sample-laptop-encryption-report",
+        "sample-database-config"
+      ]
+    },
+    {
+      "metric_id": "C-2",
+      "metric_name": "Access reviews",
+      "domain": "confidentiality",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.75,
+      "evidence": [
+        "sample-access-review-records",
+        "sample-access-review-policy"
+      ]
+    },
+    {
+      "metric_id": "K-1",
+      "metric_name": "Key rotation and lifecycle",
+      "domain": "key_management",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.8,
+      "evidence": [
+        "sample-kms-key-inventory",
+        "sample-certificate-inventory"
+      ]
+    },
+    {
+      "metric_id": "K-2",
+      "metric_name": "Key access control and logging",
+      "domain": "key_management",
+      "weight": 0.125,
+      "threshold": 0.7,
+      "confidence_rule": "evidence_count",
+      "score": 0.5,
+      "evidence": [
+        "sample-kms-key-policies"
+      ]
+    }
   ]
 }

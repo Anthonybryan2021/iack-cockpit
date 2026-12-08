@@ -58,7 +58,9 @@
 
   function formatDelta(value) {
     if (isNum(value)) return `${value > 0 ? "+" : ""}${value} pts`;
-    return str(value);
+    const text = str(value);
+    // The framework exporter writes "n/a" when there is no previous run to compare.
+    return text && text.toLowerCase() === "n/a" ? null : text;
   }
 
   function adaptPillars(raw) {

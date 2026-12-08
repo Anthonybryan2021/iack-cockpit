@@ -1,60 +1,186 @@
-﻿{
-    "meta":  {
-                 "schemaVersion":  1,
-                 "dataKind":  "sample"
-             },
-    "assessmentId":  "iack-local-001",
-    "timestamp":  "2026-06-05T14:21:33.068900Z",
-    "overallScore":  81,
-    "validationStatus":  "Passed",
-    "confidence":  0.91,
-    "openFindings":  5,
-    "pillars":  {
-                    "integrity":  78,
-                    "authenticity":  84,
-                    "confidentiality":  81
-                },
-    "changeSummary":  [
-                          "Integrity score dropped 3 points after artifact drift detection.",
-                          "Validation coverage improved after metric test alignment.",
-                          "Report export template updated for research review."
-                      ],
-    "scenario":  "Nightly framework validation sync",
-    "duration":  "2m 14s",
-    "logLines":  [
-                     "Loaded current metrics snapshot.",
-                     "Validated pillar scoring inputs.",
-                     "Checked formula changelog consistency.",
-                     "Prepared report exports."
-                 ],
-    "integrity":  {
-                      "score":  78,
-                      "driftEvents":  2,
-                      "verifiedArtifacts":  14,
-                      "exceptions":  1,
-                      "summary":  "Integrity remains stable overall, with minor drift detected in recent artifact checks and one exception awaiting review.",
-                      "issues":  [
-                                     {
-                                         "artifact":  "metrics-baseline.json",
-                                         "severity":  "Medium",
-                                         "status":  "Review"
-                                     },
-                                     {
-                                         "artifact":  "validation-output.md",
-                                         "severity":  "Low",
-                                         "status":  "Monitor"
-                                     }
-                                 ]
-                  },
-    "reports":  {
-                    "executiveSummary":  "The current IACK posture remains stable, validation is passing, and the main near-term priority is resolving integrity drift before the next release cycle.",
-                    "technicalSummary":  "Current cockpit telemetry is loading correctly across overview, validation, integrity, and reporting views. Remaining work is focused on enriching source metrics and tightening artifact review workflows.",
-                    "researchSummary":  "The cockpit now provides a reproducible operational snapshot that can support documentation, validation traceability, and future academic framing of the IACK framework.",
-                    "exports":  [
-                                    "Markdown summary",
-                                    "Validation snapshot",
-                                    "Integrity review notes",
-                                    "Research briefing"
-                                ]
-                }
+{
+  "meta": {
+    "schemaVersion": 1,
+    "dataKind": "sample"
+  },
+  "runId": "run-2026-12-08-094616",
+  "overview": {
+    "iackScore": 76,
+    "validationStatus": "Review",
+    "confidence": "low",
+    "openFindings": 2,
+    "findings": [
+      "I-2 Configuration change control: score 0.6 is below threshold 0.7",
+      "K-2 Key access control and logging: score 0.5 is below threshold 0.7"
+    ],
+    "lastRun": "2026-12-08 09:46:16",
+    "scoreDelta": "n/a",
+    "nextAction": "Review failed controls, improve evidence mapping, and rerun validation.",
+    "changes": [
+      "Loaded assessment input from JSON and validated it against the shared schema.",
+      "Generated normalized cockpit export from the framework scoring model.",
+      "Mapped Overview, Validation Lab, Integrity, and Reports for dashboard consumption.",
+      "Artifact hash manifest not detected."
+    ],
+    "pillars": [
+      {
+        "name": "Integrity",
+        "score": 70,
+        "status": "watch"
+      },
+      {
+        "name": "Authenticity",
+        "score": 88,
+        "status": "good"
+      },
+      {
+        "name": "Confidentiality",
+        "score": 82,
+        "status": "watch"
+      },
+      {
+        "name": "Key Management",
+        "score": 65,
+        "status": "action"
+      }
+    ]
+  },
+  "validationLab": {
+    "activeDataset": "sample-001",
+    "scenario": "Example organization (fictional)",
+    "runId": "run-2026-12-08-094616",
+    "unit": "metric threshold checks",
+    "testsPassed": 6,
+    "testsFailed": 2,
+    "duration": "00:00:00",
+    "logLines": [
+      "[INFO] IACK metrics exporter started",
+      "[INFO] Loaded assessment input: assessment-input.json",
+      "[PASS] Input validation passed",
+      "[PASS] score_assessment completed (8 metrics)"
+    ]
+  },
+  "integrity": {
+    "score": 70,
+    "driftEvents": null,
+    "verifiedArtifacts": null,
+    "exceptions": null,
+    "summary": "Integrity score comes from the assessment input. Drift events, verified artifacts and exceptions are not measured by this exporter.",
+    "issues": [
+      "I-2 Configuration change control: score 0.6 is below threshold 0.7"
+    ]
+  },
+  "reports": {
+    "executiveSummary": "The IACK Cockpit MVP generated a validation-first security metrics snapshot for operational review.",
+    "technicalSummary": "Metrics were computed through score_assessment and serialized into a dashboard-ready JSON artifact.",
+    "researchSummary": "This export links structured assessment input to cockpit reporting, validation evidence, and downstream analysis.",
+    "exports": [
+      "Cockpit JSON artifact",
+      "Validation history snapshot",
+      "Formula changelog linkage"
+    ]
+  },
+  "notMeasured": [
+    "integrity.driftEvents",
+    "integrity.verifiedArtifacts",
+    "integrity.exceptions"
+  ],
+  "rawAssessment": {
+    "assessment_id": "sample-001",
+    "system_name": "Example organization (fictional)",
+    "assessment_date": "2026-12-08",
+    "overall_weighted_score": 0.7625,
+    "metrics_passed": 6,
+    "metrics_failed": 2,
+    "metric_results": [
+      {
+        "metric_id": "I-1",
+        "metric_name": "File integrity monitoring",
+        "domain": "integrity",
+        "score": 0.8,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "high",
+        "evidence_count": 3
+      },
+      {
+        "metric_id": "I-2",
+        "metric_name": "Configuration change control",
+        "domain": "integrity",
+        "score": 0.6,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": false,
+        "confidence": "medium",
+        "evidence_count": 2
+      },
+      {
+        "metric_id": "A-1",
+        "metric_name": "Multi-factor authentication",
+        "domain": "authenticity",
+        "score": 0.9,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "high",
+        "evidence_count": 3
+      },
+      {
+        "metric_id": "A-2",
+        "metric_name": "Service-to-service authentication",
+        "domain": "authenticity",
+        "score": 0.85,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "medium",
+        "evidence_count": 2
+      },
+      {
+        "metric_id": "C-1",
+        "metric_name": "Encryption at rest",
+        "domain": "confidentiality",
+        "score": 0.9,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "high",
+        "evidence_count": 3
+      },
+      {
+        "metric_id": "C-2",
+        "metric_name": "Access reviews",
+        "domain": "confidentiality",
+        "score": 0.75,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "medium",
+        "evidence_count": 2
+      },
+      {
+        "metric_id": "K-1",
+        "metric_name": "Key rotation and lifecycle",
+        "domain": "key_management",
+        "score": 0.8,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": true,
+        "confidence": "medium",
+        "evidence_count": 2
+      },
+      {
+        "metric_id": "K-2",
+        "metric_name": "Key access control and logging",
+        "domain": "key_management",
+        "score": 0.5,
+        "weight": 0.125,
+        "threshold": 0.7,
+        "passed": false,
+        "confidence": "low",
+        "evidence_count": 1
+      }
+    ]
+  }
 }

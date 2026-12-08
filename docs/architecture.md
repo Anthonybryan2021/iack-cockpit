@@ -27,12 +27,26 @@ The cockpit reads data through `assets/js/adapter.js`, which accepts the flat le
 framework export (`overview`, `validationLab`, `integrity`, `reports`, `notMeasured`).
 
 - A value that is missing or not a valid number/string is `null`, and the UI shows it as "Not measured". It is never replaced by `0` or a default text.
-- `meta.dataKind` declares provenance: `sample` (hand-written examples, the UI shows a banner), `assessment` (computed from an assessment input) or absent (the UI warns that the source is not declared).
+- `meta.dataKind` declares provenance: `sample` (computed from a fictional example assessment; the UI shows a banner), `assessment` (computed from an assessment input) or absent (the UI warns that the source is not declared).
 - `notMeasured` lists the fields an exporter does not measure (for example `integrity.driftEvents`).
 - Validation history is sorted by timestamp in the UI, so the order of entries in the file does not decide which run is the latest.
 - All values are HTML-escaped before rendering.
 
+- The bundled sample (`assets/data/assessment-input.json`, `dataKind: "sample"`) is scored by the IACK framework exporter, not written by hand. A test checks that it follows the framework's rules (run state, pillar bands, confidence levels), so the cockpit never shows a combination IACK cannot produce.
+
 Run the adapter tests with `node --test tests/adapter.test.mjs`.
+
+### Regenerating the sample
+
+From an `iack-framework` checkout (version 0.3.2 or later), with a clean `assets/data/` so no unrelated previous run is used for the score delta:
+
+```sh
+python scripts/generate-metrics.py <path-to-cockpit>/assets/data/assessment-input.json
+```
+
+Copy its `outputs/metrics-output.json` to this repository's `outputs/metrics-output.json` and `assets/data/current-metrics.json`, and update `assets/data/validation-history.json` with the run.
+
+The legacy `scripts/generate-metrics.py` in this repository only passes through declared values. It refuses a framework assessment and points to the framework exporter instead.
 
 ## Planned Evolution
 - GitHub Actions validation pipeline

@@ -43,9 +43,9 @@ async function loadJson(path) {
 
 async function loadData() {
   const [current, history, changelog] = await Promise.all([
-    loadJson("./assets/data/current-metrics.json?v=6"),
-    loadJson("./assets/data/validation-history.json?v=6"),
-    loadJson("./assets/data/formula-changelog.json?v=6")
+    loadJson("./assets/data/current-metrics.json?v=7"),
+    loadJson("./assets/data/validation-history.json?v=7"),
+    loadJson("./assets/data/formula-changelog.json?v=7")
   ]);
 
   state.current = A.adaptCurrent(current);
@@ -79,7 +79,7 @@ function renderBanner() {
   if (!els.banner) return;
   if (kind === "sample") {
     els.banner.textContent =
-      "Sample data: the values below are hand-written examples, not measurements of a real system.";
+      "Sample data: these values come from a fictional example assessment, not from a real system.";
     els.banner.hidden = false;
   } else if (!kind) {
     els.banner.textContent =

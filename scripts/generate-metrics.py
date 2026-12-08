@@ -17,25 +17,19 @@ current_path = Path(args.current)
 summary_path = Path(args.summary)
 
 if not input_path.exists():
-    sample = {
-        "dataKind": "sample",
-        "assessmentId": "iack-local-001",
-        "integrity": 78,
-        "authenticity": 84,
-        "confidentiality": 81,
-        "validationStatus": "Passed",
-        "confidence": 0.91,
-        "openFindings": 5,
-        "changeSummary": [
-            "Integrity score dropped 3 points after artifact drift detection.",
-            "Validation coverage improved after metric test alignment.",
-            "Report export template updated for research review."
-        ]
-    }
-    input_path.parent.mkdir(parents=True, exist_ok=True)
-    input_path.write_text(json.dumps(sample, indent=2), encoding="utf-8")
+    raise SystemExit(f"Input not found: {input_path}")
 
-data = json.loads(input_path.read_text(encoding="utf-8"))
+data = json.loads(input_path.read_text(encoding="utf-8-sig"))
+
+if isinstance(data.get("metrics"), list):
+    # A framework assessment (metrics with scores, weights and thresholds) must be
+    # scored by the IACK framework, which owns metric generation. This legacy script
+    # only passes through declared values and would lose the framework's rules.
+    raise SystemExit(
+        "This input is an IACK framework assessment. Generate the cockpit export with "
+        "iack-framework's scripts/generate-metrics.py and copy outputs/metrics-output.json "
+        "to assets/data/current-metrics.json."
+    )
 
 PILLAR_KEYS = ("integrity", "authenticity", "confidentiality")
 
