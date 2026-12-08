@@ -1,4 +1,8 @@
 ﻿{
+    "meta":  {
+                 "schemaVersion":  1,
+                 "dataKind":  "sample"
+             },
     "assessmentId":  "iack-local-001",
     "timestamp":  "2026-06-05T14:21:33.068900Z",
     "overallScore":  81,

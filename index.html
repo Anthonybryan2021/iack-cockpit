@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>IACK Cockpit MVP</title>
-  <link rel="stylesheet" href="./assets/css/style.css?v=5" />
+  <link rel="stylesheet" href="./assets/css/style.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,8 +23,8 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div><strong>Version:</strong> v0.2.1</div>
-        <div><strong>Mode:</strong> Live</div>
+        <div><strong>Framework:</strong> IACK v0.3.2</div>
+        <div><strong>Mode:</strong> Static snapshot</div>
         <div><strong>Status:</strong> Active build</div>
       </div>
     </aside>
@@ -38,13 +38,15 @@
 
         <div class="topbar-meta">
           <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle theme">Theme</button>
-          <div class="meta-chip">Environment: Local</div>
-          <div class="meta-chip">Source: Real Data</div>
-          <div class="meta-chip">Focus: v0.2.1</div>
+          <div class="meta-chip">Environment: Static site</div>
+          <div class="meta-chip" id="source-chip">Source: loading</div>
+          <div class="meta-chip">Focus: v0.3.2</div>
         </div>
       </header>
 
       <main class="main-panel">
+        <div id="data-banner" class="data-banner" role="status" hidden></div>
+
         <section id="screen-overview" class="screen active">
           <div id="overview-content"></div>
         </section>
@@ -64,7 +66,8 @@
     </div>
   </div>
 
-  <script src="./assets/js/app.js?v=5"></script>
+  <script src="./assets/js/adapter.js?v=6"></script>
+  <script src="./assets/js/app.js?v=6"></script>
 </body>
 </html>
 
