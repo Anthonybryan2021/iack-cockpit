@@ -559,3 +559,75 @@ body {
   border: 1px solid var(--border);
   color: var(--text-muted);
 }
+
+/* Light theme: surfaces that the base styles paint with fixed dark colours.
+   Without these overrides the light theme put dark text on dark cards. */
+html[data-theme="light"] {
+  --muted: #4a5b7a;
+  --warning: #b7791f;
+  --danger: #c53030;
+  --success: #1f8a52;
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-soft) 100%);
+}
+
+html[data-theme="light"] .sidebar {
+  background: #ffffff;
+  border-color: var(--border);
+}
+
+html[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+html[data-theme="light"] .card {
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .nav-button {
+  background: var(--panel-2);
+  color: var(--text);
+}
+
+html[data-theme="light"] .nav-button.active {
+  background: linear-gradient(135deg, rgba(15, 159, 145, 0.12), rgba(29, 116, 216, 0.10));
+  border-color: rgba(15, 159, 145, 0.5);
+}
+
+html[data-theme="light"] .list-item,
+html[data-theme="light"] .pillar-item,
+html[data-theme="light"] .summary-row,
+html[data-theme="light"] .report-block {
+  background: var(--panel-2);
+  border-color: var(--border);
+}
+
+html[data-theme="light"] .progress {
+  background: #dfe6f2;
+}
+
+html[data-theme="light"] table td {
+  border-bottom-color: var(--border);
+}
+
+html[data-theme="light"] .badge.good {
+  color: #14653c;
+  background: rgba(31, 138, 82, 0.12);
+  border-color: rgba(31, 138, 82, 0.4);
+}
+
+html[data-theme="light"] .badge.warning {
+  color: #7a4e0b;
+  background: rgba(183, 121, 31, 0.12);
+  border-color: rgba(183, 121, 31, 0.4);
+}
+
+html[data-theme="light"] .badge.danger {
+  color: #9b1c1c;
+  background: rgba(197, 48, 48, 0.10);
+  border-color: rgba(197, 48, 48, 0.4);
+}
